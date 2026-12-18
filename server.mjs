@@ -1,11 +1,12 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
-const types={'index.html':'text/html','style.css':'text/css','scene.js':'text/javascript','sound.js':'text/javascript','player.js':'text/javascript','release.js':'text/javascript','studio.js':'text/javascript','cover.png':'image/png','afterglow.wav':'audio/wav'};
+const types={'envelope.js':'text/javascript','index.html':'text/html','style.css':'text/css','scene.js':'text/javascript','sound.js':'text/javascript','player.js':'text/javascript','release.js':'text/javascript','studio.js':'text/javascript','cover.png':'image/png','afterglow.wav':'audio/wav'};
 const port=Number(process.env.PORT||4173);
 createServer((req,res)=>{
-  const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+  const name=req.url.split('?')[0].slice(1)||'index.html';
   if(!Object.hasOwn(types,name))return res.writeHead(404).end();
-  const data=readFileSync(new URL(name,import.meta.url));
+  let data;
+  try{data=readFileSync(new URL(name,import.meta.url))}catch{return res.writeHead(404).end()}
   const range=req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
   const start=range?Number(range[1]):0,end=Math.min(data.length-1,range?.[2]?Number(range[2]):Infinity);
   if(start>end)return res.writeHead(416,{'Content-Range':'bytes */'+data.length}).end();

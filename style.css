@@ -233,3 +233,87 @@ button:disabled{cursor:default;opacity:.56}
   #edit{padding:9px 13px}
   #studio .switches button{font-size:13px}
 }
+
+/* Typesetting and player details */
+.byline{display:flex;gap:17px;align-items:center}
+.flourish{color:#ffc69d}
+.flourish path:first-child{stroke-dasharray:100;animation:signature 1.7s .32s ease both}
+.flourish path+path{transform-origin:85px 13px;animation:twinkle 4s 1.3s ease-in-out infinite}
+.byline:hover .flourish path:first-child{animation:signatureReplay .98s ease both}
+@keyframes signature{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes signatureReplay{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes twinkle{0%,100%{transform:rotate(0) scale(.76);opacity:.72}50%{transform:rotate(90deg) scale(1.06);opacity:1}}
+@keyframes lettering{0%{opacity:0;transform:translateY(.18em) rotate(4deg)}100%{opacity:1;transform:none}}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-.026em)}}
+#title.lettered{background:none;color:var(--paper);animation:none;line-height:1.08}
+#title.lettered span{
+  display:inline-block;transform-origin:center bottom;
+  animation:lettering .78s cubic-bezier(.23,.9,.3,1) calc(var(--i)*.045s) both,
+  drift 6s ease-in-out calc(1.4s + var(--i)*.27s) infinite;
+}
+.playing #title.lettered span{
+  animation-duration:.78s,3.6s;
+  text-shadow:0 0 35px #ffb9852b
+}
+#title.lettered span:nth-child(2){margin-right:-.014em}
+#title.lettered span:hover{color:#ffcfaa}
+#artist{transition:letter-spacing .6s ease}
+.byline:hover #artist{letter-spacing:.075em}
+#play{position:relative;isolation:isolate;background:linear-gradient(145deg,#ffdcba,#ffac87)}
+#play::before,#play::after{content:'';position:absolute;pointer-events:none;border-radius:100%}
+#play::before{inset:-6px;background:conic-gradient(#ffe4b6 var(--angle,0deg),#ffddc435 0);mask:radial-gradient(closest-side,transparent 94%,black 96%)}
+#play::after{inset:-9px;border:1px solid #ffc59477;opacity:calc(var(--beat,0)*.8);transform:scale(calc(1 + var(--beat,0)*.135))}
+.playing #play{animation:none;box-shadow:0 0 29px #ffa87046}
+.track,.track canvas,#seek{height:65px}
+.track{transition:filter .32s}
+.track:hover{filter:drop-shadow(0 0 5px #ffc17957)}
+.track:focus-within{outline:none}
+.track:has(:focus-visible){outline:1px solid var(--peach);border-radius:6px}
+#seek{touch-action:pan-y}
+#hoverTime{top:-18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:100%;pointer-events:none;font-size:11px;animation:dim .2s}
+#cue button,#mute,#loop,#focus{border-radius:22px}
+#mute:hover,#loop:hover,#focus:hover{background:#18244080}
+#loop[aria-pressed=true]{background:#ffbf9d26;box-shadow:0 0 0 1px #ffd6ab63}
+#loop[aria-pressed=true] svg{animation:repeatOnce .5s ease}
+@keyframes repeatOnce{from{transform:rotate(-180deg)}to{transform:none}}
+#notes .asset svg,.rail i,.brand svg,button svg{transition:transform .4s cubic-bezier(.22,.87,.25,1.25)}
+#previous:hover svg{transform:translateX(-2px)}
+#next:hover svg{transform:translateX(2px)}
+#share:hover svg{transform:translateY(-3px)}
+#edit:hover i{transform:rotate(-9deg)}
+#notes .asset:hover svg{transform:translateY(3px)}
+.brand:hover svg{transform:rotate(12deg) translateY(-2px)}
+#mix input:hover{filter:brightness(1.2)}
+input,textarea,select{transition:border-color .24s,box-shadow .24s}
+dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:#ffbc9aad;box-shadow:0 0 0 3px #ffbe9e1c}
+#toast:not(:empty){animation:dim .22s}
+#studio button,#mix button{transition:color .25s,background .25s,box-shadow .25s}
+#presets button:hover,.switches button:hover{box-shadow:inset 0 0 0 1px #ffdbb36b}
+#cue button{min-width:34px}
+#shelf button,#clipFile,dd{overflow-wrap:anywhere;min-width:0}
+#cueText{line-height:1.5}
+#studio label{overflow-wrap:anywhere}
+@media(max-width:760px),(max-aspect-ratio:9/10){
+  .flourish{width:80px;height:27px}
+  .track,.track canvas,#seek{height:57px}
+  #play{margin-left:5px}
+  #cue{margin-top:6px}
+  .byline{gap:12px}
+}
+@media(max-width:380px){#play{width:50px;height:50px}.flourish{width:65px}}
+@media(prefers-reduced-motion:reduce){.still #play::after{display:none}}
+
+#title.lettered{white-space:nowrap}
+#title:not(.lettered){display:block;max-width:100%}
+#artist{min-width:0}
+#shareText, #mediaInfo{overflow-wrap:anywhere}
+
+/* Match the native slider's travel to the canvas playhead. */
+#seek{appearance:none;padding:0;border:none;background:transparent}
+#seek::-webkit-slider-thumb{appearance:none;width:6px;height:100%;border:none}
+#seek::-moz-range-thumb{width:6px;height:100%;border:none}
+@media(max-width:350px){
+  #studio .actions{gap:6px}
+  #studio .actions button{padding:12px 2px}
+  #studio .actions button[value="export"]{flex:1.35}
+}

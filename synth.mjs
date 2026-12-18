@@ -3,10 +3,13 @@
 import {writeFileSync,readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
+import {runInNewContext} from 'node:vm'
 const file = new URL('./afterglow.wav',import.meta.url)
 const SR=32000, bpm=80, B=60/bpm, N=98*SR, tau=2*Math.PI
 const {sin,cos,exp,sqrt,abs,min,max,tanh,log10}=Math
-const seed=0x51ea7e, sample=s=>Math.round(s*SR), beat=b=>sample(B*b)
+const seed=0x51ea7e, sample=s=>Math.round(s*SR)
+// Gently lean into the second half of each bar, arriving on time at each downbeat.
+const beat=b=>sample(B*b+.015*sin(b*Math.PI/2)+.008*sin(b*Math.PI))
 let state=seed
 function rand(){
   state=(state+0x6D2B79F5)>>>0
@@ -47,18 +50,25 @@ for(let i=0;i<N;i++){
 function piano(b,n,v,p,len,bell=false,reverse=false){
   const f=hz(n)*(1+noise()*.0009),d=len*B,[l,r]=pan(p)
   const start=beat(b),end=min(N-start,sample(d+(reverse?0:bell?2:.65)))
-  let ph=0,hit=0
+  let ph=0,hit=0,wood=0
   for(let j=0;j<end;j++){
     const i=reverse?start+end-j-1:start+j,t=j/SR
     ph+=tau*f/SR*wow[i]
     const env=(1-exp(-t*(bell?118:82)))*exp(-t*(bell?.83:.62+f*.00085)-max(0,t-d)*(bell?3.6:10))
     const strike=exp(-t*10), index=(bell?.72:.43)*v*(.6*strike+.4*exp(-3*t))
     hit+=.5*(noise()-hit)
+    wood+=.15*(hit-wood)
+    const hammer=(wood*.19+.034*sin(tau*163*t))*v*exp(-t*48)*(1-exp(-400*t))
     const x=(sin(ph+index*sin(ph*(bell?2.003:1.001)))+.21*sin(ph*1.0028)
       +(.115+.13*strike)*sin(ph*2.002+.29*sin(ph*3.01))
       +(bell?.18:.09)*exp(-t*3.2)*sin(ph*(bell?3.994:5.013))
       +.075*hit*exp(-t*58))*env*v*(bell?.046:.059)*(reverse?smooth((end-j)/3000):1)
-    keys[0][i]+=x*l; keys[1][i]+=x*r
+    // The unison strings drift apart in the tail. Higher partials decay first.
+    const felt=.60*sin(ph*.9992)+.36*sin(ph*1.0016+.013*sin(5*t))
+      +.38*exp(-t*.87)*sin(ph*2.0006)+.19*exp(-t*1.6)*sin(ph*3.0036)
+      +.105*exp(-t*2.55)*sin(ph*4.009)+.066*exp(-t*3.8)*sin(ph*5.019)
+    const key=bell||reverse?x:.32*x+.053*v*felt*env+.065*hammer
+    keys[0][i]+=key*l; keys[1][i]+=key*r
   }
 }
 // Ensemble of independent string oscillators. Each side plays a different pair.
@@ -105,13 +115,13 @@ function sing(b,n,len,v,slide,mode,p=0){
     const step=f*(wow[i]+vibrato+slide*.056*exp(-t*33)-.006*smooth((t-d+.055)/.19))
     a+=step;a1+=step*.995;a2+=step*1.004
     const pl=exp(-t*6),e=(1-exp(-t*(big?38:29)))*exp(-t*.36-max(0,t-d)*13)
-    const br=(big?.24:.08)+.24*pl
+    const br=(big?.14:.04)+.15*pl
     const core=(1-br)*osc(round,a)+br*osc(reed,a)
     const tinge=(.25*sin(tau*2.003*a)+.13*sin(tau*3.004*a))*pl
     const color=.22+.32*pl+(big?.16:0)
     y+=color*(core+tinge-y)
     z+=color*(y-z)
-    const amp=v*(big?.074:harmony?.036:.070)*e
+    const amp=v*(big?.064:harmony?.030:.056)*e
     const mid=z+(big?.21:.1)*sin(tau*a*.5)
     const spread=big?.19:.12
     voice[0][i]+=amp*l*(mid+spread*osc(reed,a1))
@@ -154,7 +164,7 @@ function snare(b,v,wide){
     const w=noise()
     h+=.79*(w-h);l+=.18*(h-l)
     const body=(sin(a)+.34*sin(a*1.73))*exp(-t*22)
-    const x=.108*v*(1-exp(-t*1400))*(.9*body+1.17*(h-l)*exp(-t*14))
+    const x=.079*v*(1-exp(-t*1400))*(.9*body+1.17*(h-l)*exp(-t*14))
     drums[0][i]+=x;drums[1][i]+=x
     for(let c=0;c<2;c++){
       const s=t-.007-c*.004
@@ -370,7 +380,7 @@ function nylon(b,n,v,p) {
   const point=.18+.07*rand()
   for(let h=1;h<=9;h++){
     const partial=f*h*sqrt(1+.000065*h*h)
-    const gain=.046*v*sin(Math.PI*point*h)/h**1.25
+    const gain=.063*v*sin(Math.PI*point*h)/h**1.25
     const decay=1.45+.23*h*h
     for(let j=0;j<min(N-i0,sample(7/decay));j++){
       const t=j/SR,i=i0+j
@@ -398,6 +408,30 @@ for(const [start,pitch,level,side] of [[2.82,1170,.0035,-.59],[7.1,939,.0027,.32
       const x=level*vol*sin(Math.PI*u)**2*(sin(phase)+.13*sin(2*phase))
       sea[0][i]+=l*x;sea[1][i]+=r*x
     }
+  }
+}
+// Bring back the first three notes on a distant, darker piano. The replies
+// leave deliberate gaps in the lead and settle down an octave at the station.
+for(const [b,n,v,d] of [
+  [7.53,57,.6,1],[8.01,61,.58,1.8],[8.49,66,.7,2],[10.51,64,.6,1.28],
+  [30.8,69,.47,1.9],[31.5,71,.52,1.4],[32.05,74,.51,2.3],
+  [46.7,59,.71,2.4],[47.5,62,.61,1.5],[48,66,.71,3],
+  [62.12,69,.51,2],[62.52,71,.47,1.5],[63.07,74,.49,2.6],
+  [95.12,57,.58,1.5],[95.52,59,.49,2],[96.09,62,.6,2.5],
+  [120.18,57,.71,3],[120.96,59,.56,2.6],[121.62,62,.66,4],[122.43,66,.42,3]
+])piano(b,n,v,-.35,d)
+
+// Low wheel rumble with two resonances, drifting down in pitch as it recedes.
+for(const [start,duration,level] of [[.3,8,.0031],[81,14,.0045]]){
+  let p=0,r=0,q=0
+  for(let i=0;i<sample(duration);i++){
+    const u=i/(duration*SR),pos=i+sample(start)
+    p+=tau*(89-9*u+1.7*sin(8*u))/SR
+    r+=.048*(noise()-r);q+=.009*(r-q)
+    const pass=level*sin(Math.PI*u)**2*(.8+.18*sin(i/SR*10))
+    const tone=pass*(.48*sin(p)+.34*sin(1.503*p)+4.5*(r-q))
+    sea[0][pos]+=tone*(1.6-u)
+    sea[1][pos]+=tone*(.6+u)
   }
 }
 // Short stereo tape repeats with cross feedback. Keep the low end dry.
@@ -587,13 +621,12 @@ console.log('Verified afterglow.wav SHA-256',createHash('sha256').update(saved).
 
 
 // Keep the displayed waveform synchronized with the published render.
-const powers=Array.from({length:600},(_,k)=>{
-  let sum=0
-  const from=Math.floor(N*k/600), to=Math.floor(N*(k+1)/600)
-  for(let i=from;i<to;i++)sum+=wav.readInt16LE(44+4*i)**2+wav.readInt16LE(46+4*i)**2
-  return sqrt(sum/(to-from))
-})
-const maximum=Math.max(...powers)
-const peaks=powers.map(x=>Math.round(255*x/maximum))
+const analyseTrack=runInNewContext(readFileSync(new URL('envelope.js',import.meta.url),'utf8')+';analyseTrack')
+const [left,right]=pair()
+for(let i=0;i<N;i++){
+  left[i]=saved.readInt16LE(44+i*4)/32768
+  right[i]=saved.readInt16LE(46+i*4)/32768
+}
+const {bands,peaks}=analyseTrack(left,right,SR)
 const metadata=new URL('release.js',import.meta.url)
-writeFileSync(metadata,readFileSync(metadata,'utf8').replace(/peaks: \[[0-9,]+\]/,'peaks: '+JSON.stringify(peaks)))
+writeFileSync(metadata,readFileSync(metadata,'utf8').replace(/bands: '[^']*'/,"bands: '"+bands+"'").replace(/peaks: \[[0-9,]+\]/,'peaks: '+JSON.stringify(peaks)))

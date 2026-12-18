@@ -97,13 +97,13 @@ function paint(ms){
   if(document.hidden||!visibleStage||motionOff)return;
   frame=requestAnimationFrame(paint);
   if(ms-last<32)return;
-  elapsed+=Math.min(.07,(ms-last)/1000);last=ms;
+  const dt=Math.min(.05,(ms-last)/1000);elapsed+=dt;last=ms;
   const {w,h,ratio}=geometry;
   pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h);
   const k=Math.floor(audio.currentTime/(audio.duration||1)*current.peaks.length);
   energy+=((audio.paused?0:(current.peaks[k]||0)/255)-energy)*.12;
   rainAmount+=(Number($('#rain').value)/100-rainAmount)*.05;
-  if(!current.customArt)coast(elapsed);
+  if(!current.customArt){coast(elapsed);breeze(elapsed,dt)}
   pen.setTransform(ratio,0,0,ratio,0,0);
   if(rainAmount>.002){
     for(const [a,b,c,d] of drops){
@@ -140,3 +140,66 @@ stage.addEventListener('pointerdown',event=>{
   const py=(event.clientY-bounds.top-y)/scale;
   if(py<380)impulse={x:(event.clientX-bounds.left-x)/scale,y:py,t:elapsed};
 });
+
+// Each lock has a fixed root and a tapered, flexible spine. The tangent
+// responds to the breeze with progressively more lag toward the tip.
+// Points are in the illustration's 1942 by 809 coordinate space.
+function hairLock(points,width,phase,rim){
+  const [a,b,c,d,e,f,g,h]=points;
+  const spine=[];
+  let x=a,y=b;
+  for(let j=0;j<=18;j++){
+    const u=j/18,v=1-u;
+    const px=v**3*a+3*v*v*u*c+3*v*u*u*e+u**3*g;
+    const py=v**3*b+3*v*v*u*d+3*v*u*u*f+u**3*h;
+    spine.push({len:Math.hypot(px-x,py-y),rest:Math.atan2(py-y,px-x),
+      width:width*Math.sin(Math.PI*u)**.86*(1-.6*u),u,angle:0,speed:0});
+    x=px;y=py;
+  }
+  return {a,b,spine,phase,rim};
+}
+const locks=[
+  hairLock([1545,199,1617,203,1631,271,1717,235],2.1,.42,'#fa8a63'),
+  hairLock([1539,216,1590,238,1623,302,1707,261],8.4,.36,'#dc694d'),
+  hairLock([1575,249,1636,301,1688,255,1712,308],5.3,.19,'#ea7250'),
+  hairLock([1557,266,1591,301,1675,276,1688,345],10.6,.65,'#8c4455'),
+  hairLock([1559,292,1600,316,1665,337,1702,305],6.2,.87,'#ba5560'),
+  hairLock([1550,307,1588,339,1666,327,1640,372],9.4,1.12,'#864152'),
+  hairLock([1535,321,1582,382,1626,357,1646,340],5.7,.86,'#9b4653'),
+  hairLock([1528,341,1542,388,1594,396,1612,357],4.8,1.4,'#753f58'),
+  hairLock([1502,346,1526,394,1557,405,1584,372],3.7,1.9,'#9f5460'),
+  hairLock([1529,193,1585,167,1633,280,1705,208],.64,1.45,'#fa9865'),
+  hairLock([1582,247,1664,304,1708,234,1724,298],.58,1.29,'#ff9660'),
+  hairLock([1570,299,1681,302,1670,376,1715,328],.68,1.6,'#f5815f'),
+  hairLock([1435,289,1426,320,1409,337,1397,336],1.35,1.68,'#813c43'),
+  hairLock([1444,207,1399,217,1393,252,1392,271],1.8,2,'#ff9361')
+];
+function breeze(t,dt){
+  const wind=.55*Math.sin(.84*t)+.38*Math.sin(1.81*t+.2)+.24*Math.sin(2.28*t);
+  for(const {a,b,spine,phase,rim} of locks){
+    let x=a,y=b;
+    const left=[],right=[];
+    for(const joint of spine){
+      const {u,width,len,rest}=joint,lag=t-u*.91;
+      const gust=.23*wind+.16*Math.sin(lag*2.24+phase)+.068*Math.sin(lag*4.05+phase);
+      const target=u*(gust-.13*rainAmount);
+      joint.speed+=(92*(target-joint.angle)-14*joint.speed)*dt;
+      joint.angle+=joint.speed*dt;
+      const dx=Math.cos(rest+joint.angle),dy=Math.sin(rest+joint.angle);
+      x+=len*dx;y+=len*dy;
+      left.push([x+width*dy,y-width*dx]);right.push([x-width*dy,y+width*dx]);
+    }
+    pen.globalAlpha=.97;pen.fillStyle='#1c1b33';
+    pen.beginPath();pen.moveTo(a,b);
+    for(const point of left)pen.lineTo(...point);
+    for(let i=right.length-1;i>=0;i--)pen.lineTo(...right[i]);
+    pen.closePath();pen.fill();
+    const light=pen.createLinearGradient(a,b,x,y);
+    light.addColorStop(0,'transparent');light.addColorStop(.64,rim);light.addColorStop(1,rim);
+    pen.globalAlpha=.85;pen.lineWidth=1.08;pen.strokeStyle=light;
+    pen.beginPath();pen.moveTo(a,b);
+    for(const point of left)pen.lineTo(...point);
+    pen.stroke();
+  }
+  pen.globalAlpha=1;
+}

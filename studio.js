@@ -51,7 +51,7 @@ function rows(name){
     if(name==='links'){
       let address;
       try { address=new URL(parts[1]) } catch {}
-      if(address?.protocol!=='https:'||address.username||address.password)
+      if(!/^https:\/\/[^/\s]/i.test(parts[1])||/[\s\\]/.test(parts[1])||address?.protocol!=='https:'||address.username||address.password)
         throw Error('Use a full https:// address without login details for each link.');
       parts[1]=address.href;
     }
@@ -66,26 +66,23 @@ function dataURL(blob){
     reader.readAsDataURL(blob);
   });
 }
+const tracks=new WeakMap();
 async function decodeTrack(file) {
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();
-  try {
-    const buffer=await ctx.decodeAudioData(await file.arrayBuffer());
-    const ch=buffer.getChannelData(0), peaks=[];
-    for(let i=0;i<600;i++){
-      let peak=0;
-      for(let j=Math.floor(i*ch.length/600);j<(i+1)*ch.length/600;j+=3)
-        peak=Math.max(peak,Math.abs(ch[j]));
-      peaks.push(peak);
-    }
-    const max=Math.max(...peaks)||1;
-    return {peaks:peaks.map(v=>Math.round(255*v/max)),duration:buffer.duration};
+  if(tracks.has(file))return tracks.get(file);
+  let buffer;
+  try{
+    const ctx=new OfflineAudioContext(2,1,44100);
+    buffer=await ctx.decodeAudioData(await file.arrayBuffer());
   }catch{throw Error('Cannot decode this track. Try another WAV or MP3.')}
-  finally{await ctx.close()}
+  const left=buffer.getChannelData(0),right=buffer.getChannelData(buffer.numberOfChannels>1?1:0);
+  const result={...analyseTrack(left,right,buffer.sampleRate),duration:buffer.duration};
+  tracks.set(file,result);
+  return result;
 }
 async function draft(){
   const data={...base};
   for(const key of ['title','artist','date','story'])data[key]=field(key).value.trim();
-  if(!field('date').checkValidity())throw Error('Choose a valid release date.');
+  if(!/^\d{4}-\d\d-\d\d$/.test(data.date)||data.date<'1900-01-01'||data.date>'2200-12-31')throw Error('Choose a valid release date.');
   data.credits=rows('credits');
   data.links=rows('links');
   if(!data.title||!data.artist||!data.credits.length)throw Error('Enter a title, artist and at least one credit.');
@@ -156,7 +153,14 @@ function parseChapters(entries,duration){
     return [at,name];
   });
 }
+function playerMatches(){
+  const track=field('music').files[0];
+  const matches=track?tracks.get(track)?.peaks===current.peaks:base.audio===current.audio;
+  if(!matches)statusLine.textContent='Preview the selected track first to use its playback position.';
+  return matches;
+}
 $('#capture').onclick=()=>{
+  if(!playerMatches())return;
   const input=field('cues'),time=clock(audio.currentTime);
   input.value+=(input.value.trim()?'\n':'')+time+' | ';
   input.focus();
@@ -165,13 +169,17 @@ $('#capture').onclick=()=>{
 function invalidateClip(){
   const link=$('#clipFile');
   $('#audition').pause();
+  if($('#audition').hasAttribute('src')){
+    $('#audition').removeAttribute('src');$('#audition').load();
+  }
   if(link.hasAttribute('href'))URL.revokeObjectURL(link.href);
   link.removeAttribute('href');
   $('#clipResult').hidden=true;
 }
-$('#clipAt').onclick=()=>{$('#clipStart').value=clock(audio.currentTime);invalidateClip()};
+$('#clipAt').onclick=()=>{if(!playerMatches())return;$('#clipStart').value=clock(audio.currentTime);invalidateClip()};
 for(const input of [$('#clipStart'),$('#clipLength'),field('title')])input.addEventListener('input',invalidateClip);
 $('#audition').onplay=()=>audio.pause();
+audio.addEventListener('play',()=>$('#audition').pause());
 
 function encodeClip(buffer,from,length){
   const rate=buffer.sampleRate,offset=Math.round(from*rate);
@@ -248,7 +256,7 @@ let busy=false;
 async function runAction(job,progress){
   if(busy)return;
   busy=true;
-  const buttons=Array.from(document.querySelectorAll('#studio button:not(:disabled)'));
+  const buttons=Array.from(document.querySelectorAll('#studio :is(button,input,select,textarea):not(:disabled)'));
   buttons.forEach(button=>button.disabled=true);
   statusLine.textContent=progress;
   try{statusLine.textContent=await job()||''}

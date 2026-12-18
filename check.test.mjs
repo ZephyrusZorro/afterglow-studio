@@ -35,7 +35,7 @@ test('Editor accepts HTTPS pairs and rejects malformed or unsafe destinations',(
     {URL,field:()=>({value:input})});
   let input='Artist | https://example.org';
   assert.equal(rows('links')[0][1],'https://example.org/');
-  for(input of ['No separator','Role |','x | javascript:alert(1)','x | https://a:b@example.org'])assert.throws(()=>rows('links'));
+  for(input of ['No separator','Role |','x | https:example.org','x | https://example.org/hello world','x | javascript:alert(1)','x | https://a:b@example.org'])assert.throws(()=>rows('links'));
 });
 
 const editor=read('studio.js').toString();
@@ -76,4 +76,31 @@ test('Generated waveform matches the actual stereo master',()=>{
   });
   const high=Math.max(...energy);
   energy.forEach((v,i)=>assert.equal(Math.round(255*v/high),release.peaks[i]));
+});
+
+const analyse=runInNewContext(read('envelope.js').toString()+';analyseTrack');
+test('All three motion bands follow the PCM master at 25 frames a second',()=>{
+  const wav=read(release.audio),n=(wav.length-44)/4;
+  const channels=[0,1].map(c=>Float32Array.from({length:n},(_,i)=>wav.readInt16LE(44+4*i+2*c)/32768));
+  const result=analyse(...channels,wav.readUInt32LE(24));
+  assert.equal(result.bands.length,98*25*3);
+  assert.equal(result.bands,release.bands);
+  assert.deepEqual([...result.peaks],[...release.peaks]);
+});
+test('Imported right-only, mono and silent recordings are handled explicitly',()=>{
+  const blank=new Float32Array(8000);
+  const tone=blank.map((_,i)=>i<4000?Math.sin(i*.1):0);
+  const right=analyse(blank,tone,8000);
+  const mono=analyse(tone,tone,8000);
+  assert.deepEqual(right.peaks,mono.peaks);
+  assert.equal(right.bands,mono.bands);
+  assert.equal(Math.max(...right.peaks),255);
+  assert.equal(Math.max(...right.peaks.slice(300)),0);
+  assert.throws(()=>analyse(blank,blank,8000),/No usable/);
+  assert.throws(()=>analyse(tone.slice(0,150),blank,8000),/quarter/);
+});
+test('Audio file downloads, responsive controls and weather levels are labelled',()=>{
+  for(const id of ['seek','volume','surf','rain'])assert.match(html,new RegExp('<input [^>]*id="'+id+'"[^>]*aria-label="[^"]+"|<input [^>]*aria-label="[^"]+"[^>]*id="'+id+'"'));
+  for(const file of ['audio','cover'])assert.ok(release.links.some(pair=>pair[1]===file));
+  assert.ok(html.includes('name="viewport"'));
 });

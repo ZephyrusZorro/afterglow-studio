@@ -20,7 +20,7 @@ Open http://127.0.0.1:4173/ in a modern browser. Serve the files over HTTP for e
 
 ## Make another release
 
-1. Open **Studio editor**. Replace the title, artist, release date, notes and media. Use music and art you have permission to distribute. Scene-specific lighting and wildlife switch off for custom art.
+1. Open **Studio editor**. Replace the title, artist, release date, notes and media. Choose a PNG, JPEG or WebP up to 6 MB and a WAV or MP3 up to 25 MB. Use music and art you have permission to distribute. Scene-specific lighting and wildlife switch off for custom art.
 2. Enter credits as `Role | Name` and optional links as `Label | https://example.org`, one per line. **Chapters** takes entries like `0:00 | Intro`. A new track clears old cues.
 3. Choose **Preview**. **Save draft** replaces one local slot in IndexedDB, including media. Reloading returns to the public release. Select **Load draft** inside the editor to continue.
 4. **Promo kit** exports release text and 15, 30 or 60-second WAV excerpts. Clips stop at the end of the recording. The listening room mix never changes the source audio.
@@ -28,11 +28,11 @@ Open http://127.0.0.1:4173/ in a modern browser. Serve the files over HTTP for e
 
 ## Implementation and tests
 
-- `release.js` holds the release data and precomputed waveform. `player.js` uses native audio and Canvas. Keyboard controls include Space for playback, M for mute and F for artwork mode.
-- `scene.js` projects reflections, moving lights and birds onto the responsive cover. `sound.js` synthesizes additional weather locally with Web Audio.
-- `studio.js` validates HTTPS links, decodes replacement audio with Web Audio and builds a clean HTML document with embedded assets. No uploaded media leaves the browser.
-- Run `node --test check.test.mjs` for seven checks covering scripts, markup, links, cues, WAV encoding, waveform data and standalone playback code.
-- Run `node synth.mjs` to regenerate the included 98-second stereo WAV from a seeded score. It synthesizes the instruments, waves and rail sounds without third-party samples.
+- `release.js` holds the release data and precomputed waveform. `envelope.js` measures stereo energy in three frequency bands 25 times per second, including on imported tracks. `player.js` uses native audio and Canvas. Keyboard controls include Space for playback, M for mute and F for artwork mode. Use the arrow keys on the waveform for five-second jumps, or hold Shift for one-second steps.
+- `scene.js` simulates the wind in the loose strands of hair, reflections, moving lights and birds. These details follow the crop of the original illustration. `sound.js` synthesizes additional weather locally with Web Audio.
+- `studio.js` validates HTTPS links, decodes replacement audio with Web Audio and builds a clean HTML document with embedded assets. The editor uses the files you supply and never uploads them. There is no AI generation endpoint.
+- Run `node --test check.test.mjs` for ten checks covering scripts, markup, links, cues, WAV encoding, waveform data and standalone playback code.
+- Run `node synth.mjs` to regenerate the included 98-second stereo WAV from a seeded score. A returning chime connects the felt piano, guitar and rail sounds. All voices and waves are synthesized without third-party samples.
 
 **Trade-off.** Self-contained exports work offline but embedded audio increases file size. A next step would be compressed previews for mobile and multiple named project slots.
 

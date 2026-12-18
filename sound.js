@@ -1,6 +1,6 @@
 'use strict';
 // The original track uses native playback. Build the ambience graph only on demand.
-let weather;
+let weather, idleTimer;
 const surfInput=$('#surf'),rainInput=$('#rain');
 function layer(ctx,kind){
   const rate=24000, length=(kind==='sea'?23:17)*rate;
@@ -36,6 +36,7 @@ function layer(ctx,kind){
   return level.gain;
 }
 function prepareWeather(){
+  clearTimeout(idleTimer);
   if(!Number(surfInput.value)&&!Number(rainInput.value))return;
   try{
     if(!weather){
@@ -56,6 +57,10 @@ function blend(){
   document.querySelectorAll('[data-levels]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.levels===[ocean,rain].join(',')));
   if(!weather)return;
   const master=audio.paused||audio.muted?0:audio.volume;
+  clearTimeout(idleTimer);
+  if(!master||!(ocean+rain)){
+    idleTimer=setTimeout(()=>weather.ctx.suspend().catch(weatherError),500);
+  }else if(weather.ctx.state==='suspended')prepareWeather();
   const time=weather.ctx.currentTime;
   weather.sea.setTargetAtTime(master*ocean*.004,time,master?.14:.018);
   weather.rain.setTargetAtTime(master*rain*.004,time,master?.14:.018);
@@ -65,7 +70,7 @@ function adjust(){
 }
 $('#mixButton').onclick=()=>$('#mix').showModal();
 $('#listen').onclick=()=>$('#play').click();
-$('#play').addEventListener('click',prepareWeather);
+
 document.querySelectorAll('[data-levels]').forEach(button=>button.onclick=()=>{
   [surfInput.value,rainInput.value]=button.dataset.levels.split(',');
   adjust();

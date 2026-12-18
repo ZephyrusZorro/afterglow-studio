@@ -18,12 +18,17 @@
   <div class="shade"></div>
   <header>
     <a class="brand" href="#top"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path fill="currentColor" d="M2 19a18 18 0 0 1 36 0zm0 2h36v3H2zm2 5h32l-2 3H6zm4 5h24l-4 3H12zm8 5h8l-4 1z"/></svg>Lowlight</a>
-    <nav><a href="#notes">Release notes</a><a href="#credits">Credits</a><button id="mixButton" aria-label="Soundscape"><i class="levels" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>Soundscape</button><button class="pill" id="share"><i data-icon="share"></i>Share</button></nav>
+    <nav><a href="#notes">Release notes</a><a href="#credits">Credits</a><button id="mixButton" aria-label="Soundscape"><i class="levels" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>Soundscape</button><button class="pill" id="share" aria-label="Share"><i data-icon="share"></i>Share</button></nav>
   </header>
   <div class="center">
     <div class="eyebrow"><b></b>New single<span></span><time id="date"></time></div>
     <h1 id="title"></h1>
-    <div id="artist"></div>
+    <div class="byline"><div id="artist"></div>
+      <svg class="flourish" width="100" height="33" viewBox="0 0 100 33" fill="none" aria-hidden="true">
+        <path d="M1 21C17 13 30 25 46 17C65 8 54 2 48 14C38 34 63 23 77 14" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" pathLength="100"/>
+        <path d="M85 3Q85 13 94 13Q85 14 85 23Q84 14 76 13Q84 12 85 3" fill="currentColor"/>
+      </svg>
+    </div>
     <div id="cue"><button id="previous" aria-label="Previous chapter"><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M4 4h2v12H4zm12 0L7 10l9 6z"/></svg></button><span id="cueText"></span><button id="next" aria-label="Next chapter"><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M14 4h2v12h-2zM4 4l9 6-9 6z"/></svg></button></div>
     <audio id="audio" preload="metadata"></audio>
     <div class="player">
@@ -45,7 +50,7 @@
     <a id="inspect" hidden target="_blank" rel="noopener">Open exported page ↗</a>
   </div>
   <div class="rail">
-    <a href="#notes" class="more"><i data-icon="down"></i>Explore release</a>
+    <a href="#notes" class="more" aria-label="Explore release"><i data-icon="down"></i>Explore release</a>
     <div class="tools"><button id="motion">Pause motion</button><button id="edit"><i data-icon="sliders"></i>Studio editor</button><button id="focus" title="Hide controls (F)" aria-label="Hide controls"><i data-icon="expand"></i></button></div>
   </div>
 </section>
@@ -68,8 +73,8 @@
   <h2 id="mixTitle">Soundscape</h2>
   <p>Layer live weather over the song. The downloaded track stays unchanged.</p>
   <div id="presets"><button data-levels="0,0">Original</button><button data-levels="76,0">Shoreline</button><button data-levels="30,72">Soft rain</button></div>
-  <label>Ocean swell <output id="surfLevel">0%</output><input id="surf" type="range" min="0" max="100" value="0"></label>
-  <label>Rain on the platform <output id="rainLevel">0%</output><input id="rain" type="range" min="0" max="100" value="0"></label>
+  <label>Ocean swell <output id="surfLevel">0%</output><input id="surf" aria-label="Ocean swell" type="range" min="0" max="100" value="0"></label>
+  <label>Rain on the platform <output id="rainLevel">0%</output><input id="rain" aria-label="Rain on the platform" type="range" min="0" max="100" value="0"></label>
   <p id="mixHint" role="status"></p>
   <button id="listen" class="primary">Play mix</button>
 </dialog>
@@ -137,5 +142,6 @@
 <script src="player.js"></script>
 <script src="scene.js"></script>
 <script src="sound.js"></script>
+<script src="envelope.js"></script>
 <script src="studio.js"></script>
 </body></html>
