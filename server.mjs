@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {readFileSync} from 'node:fs';
-const types={'index.html':'text/html','style.css':'text/css','player.js':'text/javascript','release.js':'text/javascript','studio.js':'text/javascript','cover.png':'image/png','afterglow.wav':'audio/wav'};
+const types={'index.html':'text/html','style.css':'text/css','scene.js':'text/javascript','sound.js':'text/javascript','player.js':'text/javascript','release.js':'text/javascript','studio.js':'text/javascript','cover.png':'image/png','afterglow.wav':'audio/wav'};
 const port=Number(process.env.PORT||4173);
 createServer((req,res)=>{
   const name=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';

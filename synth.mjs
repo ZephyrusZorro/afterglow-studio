@@ -4,7 +4,7 @@ import {writeFileSync,readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 const file = new URL('./afterglow.wav',import.meta.url)
-const SR=32000, bpm=96, B=60/bpm, N=82*SR, tau=2*Math.PI
+const SR=32000, bpm=80, B=60/bpm, N=98*SR, tau=2*Math.PI
 const {sin,cos,exp,sqrt,abs,min,max,tanh,log10}=Math
 const seed=0x51ea7e, sample=s=>Math.round(s*SR), beat=b=>sample(B*b)
 let state=seed
@@ -51,13 +51,13 @@ function piano(b,n,v,p,len,bell=false,reverse=false){
   for(let j=0;j<end;j++){
     const i=reverse?start+end-j-1:start+j,t=j/SR
     ph+=tau*f/SR*wow[i]
-    const env=(1-exp(-t*340))*exp(-t*(bell?.83:.62+f*.00085)-max(0,t-d)*(bell?3.6:10))
-    const strike=exp(-t*10), index=(bell?1.32:.69)*v*(.6*strike+.4*exp(-3*t))
+    const env=(1-exp(-t*(bell?118:82)))*exp(-t*(bell?.83:.62+f*.00085)-max(0,t-d)*(bell?3.6:10))
+    const strike=exp(-t*10), index=(bell?.72:.43)*v*(.6*strike+.4*exp(-3*t))
     hit+=.5*(noise()-hit)
     const x=(sin(ph+index*sin(ph*(bell?2.003:1.001)))+.21*sin(ph*1.0028)
       +(.115+.13*strike)*sin(ph*2.002+.29*sin(ph*3.01))
-      +(bell?.31:.14)*exp(-t*3.2)*sin(ph*(bell?3.994:5.013))
-      +.075*hit*exp(-t*58))*env*v*(bell?.061:.053)*(reverse?smooth((end-j)/3000):1)
+      +(bell?.18:.09)*exp(-t*3.2)*sin(ph*(bell?3.994:5.013))
+      +.075*hit*exp(-t*58))*env*v*(bell?.046:.059)*(reverse?smooth((end-j)/3000):1)
     keys[0][i]+=x*l; keys[1][i]+=x*r
   }
 }
@@ -65,7 +65,7 @@ function piano(b,n,v,p,len,bell=false,reverse=false){
 function strings(b,n,len,v,p){
   const start=beat(b),d=B*len,f=hz(n)/SR
   for(let c=0;c<2;c++){
-    const out=air[c],level=.0265*v*pan(p)[c], drift=rand()*tau
+    const out=air[c],level=.020*v*pan(p)[c], drift=rand()*tau
     const u=(c?1:-1), bright=lp(hz(n)*1.1)
     let a=rand(),a2=rand(),z=0,y=0
     for(let j=0;j<min(N-start,sample(d+2.15));j++){
@@ -90,7 +90,7 @@ function pick(b,n,len,v,p){
     const a=.11+.62*exp(-t*9)
     y+=a*(osc(woody,ph)+.16*noise()*exp(-t*147)-y)
     z+=a*(y-z)
-    const x=.078*e*(z+.19*sin(tau*ph*2.007))
+    const x=.046*e*(z+.19*sin(tau*ph*2.007))
     picks[0][i]+=l*x;picks[1][i]+=r*x
   }
 }
@@ -101,19 +101,19 @@ function sing(b,n,len,v,slide,mode,p=0){
   let a=0,a1=.14,a2=.85,y=0,z=0
   for(let j=0;j<min(N-i0,sample(d+.68));j++){
     const t=j/SR,i=i0+j
-    const vibrato=.0049*smooth((t-.116)/.29)*sin(tau*rate*t)
+    const vibrato=.0029*smooth((t-.116)/.29)*sin(tau*rate*t)
     const step=f*(wow[i]+vibrato+slide*.056*exp(-t*33)-.006*smooth((t-d+.055)/.19))
     a+=step;a1+=step*.995;a2+=step*1.004
-    const pl=exp(-t*6),e=(1-exp(-t*(big?74:55)))*exp(-t*.36-max(0,t-d)*13)
-    const br=(big?.68:.18)+.24*pl
+    const pl=exp(-t*6),e=(1-exp(-t*(big?38:29)))*exp(-t*.36-max(0,t-d)*13)
+    const br=(big?.24:.08)+.24*pl
     const core=(1-br)*osc(round,a)+br*osc(reed,a)
     const tinge=(.25*sin(tau*2.003*a)+.13*sin(tau*3.004*a))*pl
     const color=.22+.32*pl+(big?.16:0)
     y+=color*(core+tinge-y)
     z+=color*(y-z)
-    const amp=v*(big?.091:harmony?.043:.085)*e
+    const amp=v*(big?.074:harmony?.036:.070)*e
     const mid=z+(big?.21:.1)*sin(tau*a*.5)
-    const spread=big?.34:.21
+    const spread=big?.19:.12
     voice[0][i]+=amp*l*(mid+spread*osc(reed,a1))
     voice[1][i]+=amp*r*(mid+spread*osc(reed,a2))
   }
@@ -126,7 +126,7 @@ function bass(b,n,len,v,glide=0){
     ph+=step*(1+.022*exp(-t*47)+glide*.057*exp(-t*28))
     const e=(1-exp(-t*155))*exp(-t*.36-28*max(0,t-d))*v
     y+=(.055+.19*pluck)*(osc(woody,ph)-y)
-    const x=.175*e*tanh(.87*y+.42*sin(tau*ph))
+    const x=.116*e*tanh(.87*y+.42*sin(tau*ph))
     low[0][i]+=x;low[1][i]+=x
   }
 }
@@ -139,8 +139,8 @@ function kick(b,v=1){
     const t=j/SR,i=i0+j
     a+=tau/SR*(48+43*exp(-t*22)+119*exp(-t*103))
     tick+=.56*(noise()-tick)
-    const x=.46*v*(1-exp(-t*1450))*exp(-t*9.7)*
-      tanh(1.46*sin(a)+.29*sin(2*a)*exp(-t*15)+.74*tick*exp(-t*226))
+    const x=.267*v*(1-exp(-t*1450))*exp(-t*9.7)*
+      tanh(1.46*sin(a)+.29*sin(2*a)*exp(-t*15)+.18*tick*exp(-t*226))
     drums[0][i]+=x;drums[1][i]+=x
     duck[i]=max(duck[i],v*(1-exp(-t*420))*exp(-t*9.2))
   }
@@ -154,13 +154,13 @@ function snare(b,v,wide){
     const w=noise()
     h+=.79*(w-h);l+=.18*(h-l)
     const body=(sin(a)+.34*sin(a*1.73))*exp(-t*22)
-    const x=.225*v*(1-exp(-t*1400))*(.9*body+1.17*(h-l)*exp(-t*14))
+    const x=.108*v*(1-exp(-t*1400))*(.9*body+1.17*(h-l)*exp(-t*14))
     drums[0][i]+=x;drums[1][i]+=x
     for(let c=0;c<2;c++){
       const s=t-.007-c*.004
       if(s<0)continue
       const cl=s<.025?exp(-(s%.011)*260):.63*exp(-(s-.025)*12)
-      perc[c][i]+=(wide?.123:.065)*v*(noise()*.6+h-l)*cl
+      perc[c][i]+=(wide?.035:.018)*v*(noise()*.6+h-l)*cl
     }
   }
 }
@@ -172,7 +172,7 @@ function metal(b,v,p,decay,shaker=false){
     const ring=sin(a*4121)+sin(a*5339)+sin(a*6191)+sin(a*7054)+sin(a*8427)+sin(a*9781)
     const w=noise()+(shaker?0:.105*ring)
     slow+=.63*(w-slow);fast+=.91*(w-fast)
-    const x=v*.221*(fast-slow-.39*prev)*(1-exp(-t*(shaker?96:2000)))*exp(-t/decay)
+    const x=v*.068*(fast-slow-.39*prev)*(1-exp(-t*(shaker?96:2000)))*exp(-t/decay)
     prev=fast-slow
     perc[0][i]+=x*l;perc[1][i]+=x*r
   }
@@ -185,9 +185,9 @@ for(let c=0;c<2;c++){
     const t=i/SR,w=noise(),u=t+c*.18
     a+=.038*(w-a);b+=.013*(a-b);deep+=.008*(b-deep)
     m+=.145*(w-m);h+=.48*(w-h)
-    const tide=.5+.5*sin(1.13*u+.96*sin(.68*u))
-    const open=1-smooth((t-5)/6)+smooth((t-68)/9)+.52*exp(-(((t-38)/1.7)**2))
-    sea[c][i]=(.27+open)*((b-deep)*.147+(a-b)*.044*tide+
+    const tide=.5+.5*sin(.89*u+.55*sin(.44*u)+.36*sin(.231*u))
+    const open=1-smooth((t-5)/6)+smooth((t-81)/9)+.52*exp(-(((t-46)/1.7)**2))
+    sea[c][i]=(.44+open)*((b-deep)*.147+(a-b)*.044*tide+
       (m-a)*.032*tide**2+.008*(h-m)*tide**4)
   }
 }
@@ -198,7 +198,7 @@ for(const [from,count,level] of [[0,12,1],[55,12,.9],[113,15,.63]]){
     for(let j=0;j<sample(.41);j++){
       const i=i0+j,t=j/SR
       y+=.28*(noise()-y)
-      const x=.051*level*(1-p*p)*(offset?.65:1)*(1-exp(-t*490))*
+      const x=.031*level*(1-p*p)*(offset?.65:1)*(1-exp(-t*490))*
         (2.3*y*exp(-t*41)+.41*sin(tau*(349-32*p)*t)*exp(-t*22)+.21*sin(tau*823*t)*exp(-t*14))
       sea[0][i]+=l*x;sea[1][i]+=r*x
     }
@@ -210,7 +210,7 @@ function swell(b,d,v){
     for(let j=-beat(d);j<beat(3);j++){
       const i=beat(b)+j,t=j/SR,e=t<0?(1+t/(B*d))**2:exp(-t*3)
       y+=(.058+.55*e)*(noise()-y);z+=.082*(y-z)
-      sea[c][i]+=.043*v*e*(y-z)
+      sea[c][i]+=.019*v*e*(y-z)
     }
   }
 }
@@ -269,7 +269,7 @@ for(let bar=0;bar<31;bar++){
   const arp=bar%2?[2,4,1,3,2,4,3,1]:[1,3,2,4,1,2,4,3]
   for(let k=0;k<8;k++){
     if(stop&&k>=6)break
-    if(!run&&![1,3,6].includes(k))continue
+    if(!run&&![1,6].includes(k))continue
     const m=arp[k],note=(suspended&&k>=4?chords.V[m+1]:ch[m])
     pick(b+k*.5+rand()*.021,note+(m<3?12:0),.37,
       (.56+rand()*.16)*(k%2?1:.77),(k%3===0?.53:-.46)+noise()*.15)
@@ -279,21 +279,18 @@ for(let bar=0;bar<31;bar++){
     metal(b+1.5,.67,.38,.16)
     continue
   }
-  const pattern=stop?[0,1.5,2]:hook?(bar%2?[0,.76,2,2.77,3.51]:[0,1.5,2,3.5]):
-    (bar%2?[0,1.76,2.53]:[0,1.51,2.51,3.51])
+  const pattern=stop?[0]:hook?(bar%2?[0,1.76,2.77]:[0,1.5,2.5]):[0,2.53]
   pattern.forEach(k=>kick(b+k,k===0?1:k===2?.93:k%1===.5?.82:.74))
-  snare(b+1.026+noise()*.007,1,hook)
-  snare(b+3.025+noise()*.008,stop?.84:.96,hook)
-  if(bar%4===3&&!stop){
-    snare(b+3.53,.39,false);snare(b+3.78,.53,false)
-  }else if(bar%2===0)snare(b+2.78,.26,false)
+  // Leave every other backbeat open so the sustained keys can breathe.
+  snare(b+2.036+noise()*.011,stop?.51:.85,hook)
+  if(hook&&bar%4===2)snare(b+3.54,.26,false)
   for(let k=0;k<16;k++){
     if(stop&&k>=12)break
     const at=b+k*.25+(k%2?.034:0)+rand()*.013
     if(k%2===0){
       const open=k===14&&bar%2===0||hook&&k===6
       metal(at,(k%4?.94:.49)+noise()*.09,-.31+noise()*.11,open?.115:.037)
-    }else if(hook||k===7||k===13)metal(at,.5+rand()*.28,.52,.036,true)
+    }else if(hook&&k===7)metal(at,.5+rand()*.28,.52,.036,true)
   }
 }
 for(let k=0;k<4;k++)metal(14+k*.5,.34+.14*k,.33,.047)
@@ -366,6 +363,43 @@ phrase(96,2,[
 phrase(112,0,[[2,59,1.34,.68],[3.54,62,.42,.62],[4,64,1.28,.73],
   [5.54,61,.36,.6],[6,57,1.33,.69],[8,62,2.7,.72]])
 
+// A soft plucked answer. Each mode has its own decay and slight inharmonicity.
+// Staggered thumb and finger attacks alternate across the stereo field.
+function nylon(b,n,v,p) {
+  const i0=beat(b+.016*noise()),f=hz(n),[l,r]=pan(p)
+  const point=.18+.07*rand()
+  for(let h=1;h<=9;h++){
+    const partial=f*h*sqrt(1+.000065*h*h)
+    const gain=.046*v*sin(Math.PI*point*h)/h**1.25
+    const decay=1.45+.23*h*h
+    for(let j=0;j<min(N-i0,sample(7/decay));j++){
+      const t=j/SR,i=i0+j
+      const x=gain*(1-exp(-210*t))*exp(-decay*t)*sin(tau*partial*(t+.00018*(1-exp(-45*t))))
+      picks[0][i]+=x*l;picks[1][i]+=x*r
+    }
+  }
+}
+for(const b of [0,16,32,64,96,112]){
+  for(const [at,n,v] of [[.06,50,.9],[.59,57,.7],[1.04,59,.86],[1.56,66,.83],
+    [2.55,69,.93],[3.43,66,.55],[4.02,52,.92],[4.56,57,.7],[5.08,61,.84],
+    [5.55,66,.69],[6.52,71,.74],[7.07,69,.65]]){
+    nylon(b+at,n,v*(b===0||b===112?1.18:.8),at<4?-.49:.36)
+  }
+}
+// An occasional distant shore bird, with a descending two-part call and a quiet reflection.
+for(const [start,pitch,level,side] of [[2.82,1170,.0035,-.59],[7.1,939,.0027,.32],
+  [45.6,1060,.0028,-.66],[90.12,1050,.0036,.54],[92.02,893,.0029,-.34]]){
+  for(const [delay,dur,ratio,vol] of [[0,.48,1,1],[.53,.29,.84,.6],[.21,.55,1,.19]]){
+    const [l,r]=pan(delay===.21?-side:side)
+    let phase=0
+    for(let j=0;j<sample(dur);j++){
+      const i=sample(start+delay)+j,u=j/(SR*dur)
+      phase+=tau*pitch*ratio*(1+.15*sin(4*u)-.27*u+.009*sin(41*u))/SR
+      const x=level*vol*sin(Math.PI*u)**2*(sin(phase)+.13*sin(2*phase))
+      sea[0][i]+=l*x;sea[1][i]+=r*x
+    }
+  }
+}
 // Short stereo tape repeats with cross feedback. Keep the low end dry.
 const mix=pair()
 for(let c=0;c<2;c++){
@@ -373,7 +407,7 @@ for(let c=0;c<2;c++){
     const pump=duck[i],a=keys[c][i],s=air[c][i],v=voice[c][i],g=picks[c][i]
     const h=perc[c][i],k=drums[c][i],water=sea[c][i]
     const notes=a+s+g
-    mix[c][i]=(1-.34*pump)*notes+v*(1-.14*pump)+k+h+water+low[c][i]*(1-.61*pump)
+    mix[c][i]=(1-.16*pump)*notes+v*(1-.14*pump)+k+h+water+low[c][i]*(1-.61*pump)
     echo[c][i]=.18*a+.228*v+.38*g
     wash[c][i]=a*.39+s*.41+v*.43+g*.36+h*.26+k*.096+water*.2
   }
@@ -434,7 +468,7 @@ room()
 
 
 // Master bus. Gentle DC/rumble cut, broad high shelf, linked RMS levelling.
-const cuts=[0,10,30,40,60,70,82]
+const cuts=[0,12,36,48,72,84,98]
 const names=['Intro','Beat','Lift','Hook','Reprise','Outro']
 function rms(x,start=0,end=N){
   let sum=0
@@ -450,7 +484,7 @@ for(const x of mix){
   for(let i=0;i<N;i++){
     s+=.0032*(x[i]-s)
     h+=.31*(x[i]-s-h)
-    x[i]=(x[i]-s)*1.21-.21*h
+    x[i]=(x[i]-s)*.76+.24*h
   }
 }
 let energy=0,gr=1
@@ -489,13 +523,13 @@ function loudness(audio){
   return -.691+10*log10(mean(groups.filter(x=>x>mean(groups)/10)))
 }
 const audio=pair()
-let gain=10**((-14-loudness(mix))/20)
+let gain=10**((-16-loudness(mix))/20)
 for(let pass=0;pass<3;pass++){
   for(let c=0;c<2;c++)for(let i=0;i<N;i++){
     const x=mix[c][i]*gain
     audio[c][i]=x/(1+(x/.815)**4)**.25
   }
-  gain*=10**((-14-loudness(audio))/20)
+  gain*=10**((-16-loudness(audio))/20)
 }
 // Canonical PCM header and interleaved 16-bit little-endian samples, TPDF dither.
 const wav=Buffer.alloc(44+N*4)
@@ -511,7 +545,7 @@ for(let i=0;i<N;i++)for(let c=0;c<2;c++){
 }
 // Check quantized PCM, including intersample overs via 4x windowed sinc.
 function verify(buf){
-  assert(buf.length===44+4*N&&buf.length<11000000&&N/SR>=65&&N/SR<=85)
+  assert(buf.length===44+4*N&&buf.length<13000000&&N/SR===98)
   assert(buf.readUInt32LE(40)===buf.length-44&&buf.readUInt32LE(24)===32000)
   assert(buf.readUInt16LE(20)===1&&buf.readUInt16LE(22)===2&&buf.readUInt16LE(34)===16)
   const [L,R]=audio
@@ -533,11 +567,11 @@ function verify(buf){
     }
   }
   const corr=lr/sqrt(l2*r2),balance=db(sqrt(l2/r2)),lu=loudness(audio)
-  console.log('Afterglow | D major | 96 BPM | 4/4 | seed 0x'+seed.toString(16))
+  console.log('Afterglow | D major | 80 BPM | 4/4 | seed 0x'+seed.toString(16))
   console.log('PCM stereo 16-bit',SR,'Hz',N/SR,'s',buf.length,'bytes')
   console.log('LUFS estimate',lu.toFixed(2),'peak dBFS',db(peak).toFixed(2),'4x dBTP',db(tp).toFixed(2),
     'correlation',corr.toFixed(3),'L/R dB',balance.toFixed(2))
-  assert(peak<.9&&tp<.93&&abs(balance)<1&&corr>0&&corr<.995&&abs(lu+14)<.35)
+  assert(peak<.9&&tp<.93&&abs(balance)<1&&corr>0&&corr<.995&&abs(lu+16)<.35)
   for(const a of audio)assert(a[0]===0&&a[N-1]===0)
   names.forEach((name,k)=>{
     const levels=audio.map(a=>rms(a,sample(cuts[k]),sample(cuts[k+1])))
@@ -551,3 +585,15 @@ const saved=readFileSync(file)
 assert(saved.equals(wav))
 console.log('Verified afterglow.wav SHA-256',createHash('sha256').update(saved).digest('hex'))
 
+
+// Keep the displayed waveform synchronized with the published render.
+const powers=Array.from({length:600},(_,k)=>{
+  let sum=0
+  const from=Math.floor(N*k/600), to=Math.floor(N*(k+1)/600)
+  for(let i=from;i<to;i++)sum+=wav.readInt16LE(44+4*i)**2+wav.readInt16LE(46+4*i)**2
+  return sqrt(sum/(to-from))
+})
+const maximum=Math.max(...powers)
+const peaks=powers.map(x=>Math.round(255*x/maximum))
+const metadata=new URL('release.js',import.meta.url)
+writeFileSync(metadata,readFileSync(metadata,'utf8').replace(/peaks: \[[0-9,]+\]/,'peaks: '+JSON.stringify(peaks)))

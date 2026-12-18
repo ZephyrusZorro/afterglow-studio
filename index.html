@@ -14,20 +14,22 @@
 <main>
 <section class="hero" id="top">
   <img id="cover" src="cover.png" alt="A listener in headphones watches the moon rise over a seaside station" fetchpriority="high">
+  <canvas aria-hidden="true" id="sky"></canvas>
   <div class="shade"></div>
   <header>
     <a class="brand" href="#top"><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path fill="currentColor" d="M2 19a18 18 0 0 1 36 0zm0 2h36v3H2zm2 5h32l-2 3H6zm4 5h24l-4 3H12zm8 5h8l-4 1z"/></svg>Lowlight</a>
-    <nav><a href="#notes">Release notes</a><a href="#credits">Credits</a><button class="pill" id="share"><i data-icon="share"></i>Share</button></nav>
+    <nav><a href="#notes">Release notes</a><a href="#credits">Credits</a><button id="mixButton" aria-label="Soundscape"><i class="levels" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>Soundscape</button><button class="pill" id="share"><i data-icon="share"></i>Share</button></nav>
   </header>
   <div class="center">
     <div class="eyebrow"><b></b>New single<span></span><time id="date"></time></div>
     <h1 id="title"></h1>
     <div id="artist"></div>
+    <div id="cue"><button id="previous" aria-label="Previous chapter"><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M4 4h2v12H4zm12 0L7 10l9 6z"/></svg></button><span id="cueText"></span><button id="next" aria-label="Next chapter"><svg width="16" height="16" viewBox="0 0 20 20"><path fill="currentColor" d="M14 4h2v12h-2zM4 4l9 6-9 6z"/></svg></button></div>
     <audio id="audio" preload="metadata"></audio>
     <div class="player">
       <button id="play" aria-label="Play" title="Play (Space)"><i data-icon="play"></i></button>
       <div class="transport">
-        <div class="track">
+        <div class="track"><span id="hoverTime" hidden></span>
           <canvas aria-hidden="true"></canvas>
           <input id="seek" aria-label="Seek through track" type="range" min="0" max="100" value="0" step="0.01" disabled>
         </div>
@@ -44,7 +46,7 @@
   </div>
   <div class="rail">
     <a href="#notes" class="more"><i data-icon="down"></i>Explore release</a>
-    <div class="tools"><button id="edit"><i data-icon="sliders"></i>Studio editor</button><button id="focus" title="Hide controls (F)" aria-label="Hide controls"><i data-icon="expand"></i></button></div>
+    <div class="tools"><button id="motion">Pause motion</button><button id="edit"><i data-icon="sliders"></i>Studio editor</button><button id="focus" title="Hide controls (F)" aria-label="Hide controls"><i data-icon="expand"></i></button></div>
   </div>
 </section>
 <section id="notes">
@@ -60,6 +62,17 @@
 </section>
 <footer><span id="copyright"></span><a href="#top">Back to player ↑</a></footer>
 </main>
+<dialog id="mix" aria-labelledby="mixTitle">
+  <button aria-label="Close" class="close"><i data-icon="close"></i></button>
+  <div class="eyebrow">Listening room</div>
+  <h2 id="mixTitle">Soundscape</h2>
+  <p>Layer live weather over the song. The downloaded track stays unchanged.</p>
+  <div id="presets"><button data-levels="0,0">Original</button><button data-levels="76,0">Shoreline</button><button data-levels="30,72">Soft rain</button></div>
+  <label>Ocean swell <output id="surfLevel">0%</output><input id="surf" type="range" min="0" max="100" value="0"></label>
+  <label>Rain on the platform <output id="rainLevel">0%</output><input id="rain" type="range" min="0" max="100" value="0"></label>
+  <p id="mixHint" role="status"></p>
+  <button id="listen" class="primary">Play mix</button>
+</dialog>
 <dialog id="shareBox" aria-labelledby="sharing">
   <button aria-label="Close" class="close"><i data-icon="close"></i></button>
   <h2 id="sharing">Share release</h2><p id="shareText"></p>
@@ -68,22 +81,61 @@
 </dialog>
 <dialog id="studio" aria-labelledby="editing">
   <button aria-label="Close" class="close"><i data-icon="close"></i></button>
-  <h2 id="editing">Studio editor</h2><p>Make a release in this tab. Preview your changes, then export a standalone HTML page with the music and art included. Nothing is uploaded. Reloading clears changes.</p>
-  <form id="form">
+  <div class="eyebrow">Lowlight / Production</div>
+  <h2 id="editing">Studio editor</h2>
+  <div class="switches" aria-label="Workspace">
+    <button data-panel="details" aria-pressed="true">Release</button>
+    <button data-panel="timing" aria-pressed="false">Chapters</button>
+    <button data-panel="promo" aria-pressed="false">Promo kit</button>
+  </div>
+  <form id="form" novalidate>
+    <div id="details">
+    <p>Edit locally. Save a draft on this device or export a self-contained page for listeners.</p>
+    <div id="shelf"><button type="button" id="recover" disabled>Load saved draft</button><button type="button" id="forget" hidden>Delete draft</button></div>
     <div class="pair"><label>Title<input required name="title" maxlength="42"></label><label>Artist<input required name="artist" maxlength="55"></label></div>
     <label>Release date<input type="date" required name="date" min="1900-01-01" max="2200-12-31"></label>
     <label>Cover · PNG, JPEG or WebP up to 6 MB<input name="picture" type="file" accept="image/png,image/jpeg,image/webp"></label>
     <label>Track · MP3 or WAV up to 25 MB<input name="music" type="file" accept=".mp3,.wav"></label>
+    <p id="mediaInfo"></p>
     <label>Release notes<textarea name="story" maxlength="900" rows="3"></textarea></label>
     <label>Credits · one role | name per line<textarea required name="credits" maxlength="800" rows="4"></textarea></label>
     <label>Links · one label | https://… per line<textarea name="links" maxlength="600" rows="2" placeholder="Listen on Bandcamp | https://…"></textarea></label>
-    <p id="formError" role="alert"></p>
-    <div class="actions"><button class="pill" type="submit" value="preview">Preview</button><button type="submit" value="export" class="primary">Export HTML</button></div>
+    </div>
+    <div id="timing" hidden>
+      <p>Enter one timestamp and title per line. Use ascending times within the track, starting at 0:00. Leave empty for a continuous release.</p>
+      <label>Track chapters<textarea name="cues" rows="7" maxlength="1200" placeholder="0:00 | Opening"></textarea></label>
+      <button class="minor" id="capture" type="button">Add player position</button>
+    </div>
+    <div id="promo" hidden>
+      <p class="eyebrow">Audio teaser</p>
+      <p>Cut a preview with a short fade at each end. Uses the selected song without added weather.</p>
+      <div class="pair">
+        <label>Start time<input id="clipStart" value="0:48" inputmode="text"></label>
+        <label>Length<select id="clipLength"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select></label>
+      </div>
+      <button type="button" id="clipAt" class="minor">Use player position</button>
+      <button type="button" id="cut" class="asset">Generate teaser <i data-icon="play"></i></button>
+      <div id="clipResult" hidden>
+        <audio controls id="audition"></audio>
+        <a id="clipFile" class="asset">Download WAV <i data-icon="download"></i></a>
+      </div>
+      <p class="eyebrow">Release copy</p>
+      <p>Take the title, notes, timestamps, credits and links into your upload description.</p>
+      <button class="asset" type="button" id="sheet">Download release text <i data-icon="download"></i></button>
+    </div>
+    <div class="actions">
+      <p id="formError" role="status"></p>
+      <button type="submit" value="save" class="minor">Save draft</button>
+      <button class="pill" type="submit" value="preview">Preview</button>
+      <button type="submit" value="export" class="primary">Export HTML</button>
+    </div>
     <button id="restore" type="button">Restore default release</button>
   </form>
 </dialog>
 <div id="toast" role="status"></div>
 <script src="release.js"></script>
 <script src="player.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
 <script src="studio.js"></script>
 </body></html>

@@ -1,6 +1,6 @@
 'use strict';
 const $ = sel => document.querySelector(sel);
-const audio = $('#audio'), seek = $('#seek'), canvas = $('canvas');
+const audio = $('#audio'), seek = $('#seek'), canvas = $('.track canvas');
 const icons = {
   play:'M6 4.5Q6 2.5 8 3.6L21 11Q22.5 12 21 13L8 20.4Q6 21.5 6 19.5Z',
   pause:'M5 4h5v16H5zm9 0h5v16h-5z',
@@ -39,7 +39,10 @@ function draw() {
   const count=Math.floor(w/4), position=audio.currentTime/(audio.duration||1);
   for(let i=0;i<count;i++){
     const amp=peaks[Math.floor(i*peaks.length/count)]||0;
-    const height=3+amp/255*(h-6);
+    const distance=i/count-position;
+    const lift=audio.paused||document.documentElement.classList.contains('still')?0:
+      Math.exp(-distance*distance*95)*(.5+.5*Math.sin(12*audio.currentTime-i*.7));
+    const height=3+amp/255*(h-12)+lift*8;
     ctx.strokeStyle=i/count<=position?'#ffb592':'#fff6e7cf';
     ctx.lineWidth=2.1;
     ctx.lineCap='round';
@@ -55,11 +58,44 @@ function update() {
   seek.setAttribute('aria-valuetext',clock(seconds)+' of '+$('#duration').textContent);
   draw();
 }
+function chapterIndex(){
+  return current.chapters.findLastIndex(c=>audio.currentTime>=c[0]);
+}
+function skip(delta){
+  const n=current.chapters.length;
+  if(!n||!Number.isFinite(audio.duration))return;
+  audio.currentTime=current.chapters[(Math.max(0,chapterIndex())+delta+n)%n][0];
+  update();syncPlay();start();
+}
+$('#previous').onclick=()=>skip(-1);
+$('#next').onclick=()=>skip(1);
+const tip=$('#hoverTime');
+seek.onpointermove=event=>{
+  if(seek.disabled)return;
+  const bounds=seek.getBoundingClientRect();
+  const fraction=Math.min(1,Math.max(0,(event.clientX-bounds.left)/bounds.width));
+  tip.textContent=clock(fraction*audio.duration);
+  tip.style.left=(fraction*100)+'%';tip.hidden=false;
+};
+seek.onpointerleave=seek.onpointercancel=()=>tip.hidden=true;
 function syncPlay(){
   const label=audio.paused?'Play':'Pause';
+  $('.hero').classList.toggle('playing',!audio.paused);
+  $('#listen').textContent=audio.paused?'Play mix':'Pause mix';
+  const index=chapterIndex();
+  $('#cue').hidden=!current.chapters.length;
+  const cue=current.chapters[index];
+  const caption=cue ? String(index+1).padStart(2,'0')+'  /  '+cue[1] : 'Intro';
+  if($('#cueText').textContent!==caption){
+    $('#cueText').textContent=caption;
+    if(!document.documentElement.classList.contains('still'))
+      $('#cueText').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:450});
+  }
+  if($('#play').getAttribute('aria-label')!==label){
   $('#play').innerHTML=icon(label.toLowerCase());
   $('#play').setAttribute('aria-label',label);
   $('#play').title=label+' (Space)';
+  }
   document.querySelectorAll('#chapters button').forEach((b,i)=>{
     const active=!audio.paused && audio.currentTime>=current.chapters[i][0] &&
       audio.currentTime<(current.chapters[i+1]?.[0]??Infinity);
@@ -161,7 +197,7 @@ function render(data) {
     $('#chapters').append(b);
   });
   asset($('#songFile'),'audio');asset($('#artFile'),'cover');
-  $('#share').hidden=data!==release||location.protocol==='file:';
+  $('#share').hidden=data!==release||!['http:','https:'].includes(location.protocol);
   syncPlay();update();
 }
 document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
