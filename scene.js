@@ -4,7 +4,7 @@
 const stage = $('.hero'), sky = $('#sky'), art = $('#cover');
 const pen = sky.getContext('2d'), motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 let motionOff = motionQuery.matches, visibleStage=true, frame=0, last=0, elapsed=0;
-let rainAmount=0, impulse, geometry, energy=0;
+let nightAmount=0,rainAmount=0, impulse, geometry, energy=0;
 const randoms = n => Array.from({length:n},()=>Array.from({length:5},()=>Math.random()));
 const stars=randoms(110), glitter=randoms(240), drops=randoms(270), sparks=randoms(32);
 function layoutScene(){
@@ -48,6 +48,12 @@ function coast(t){
     pen.fillRect(px,py,.6+c*1.7,.6+c*1.7);
     if(c>.92)glow(px,py,6,'#d9f5ff',pulse*.45);
   }
+  if(nightAmount>.01){
+    for(const [a,b,c,d] of stars){
+      const px=a*1340,py=b*276,blink=.5+.5*sin(t*(.5+d)+c*67);
+      glow(px,py,2+d*4,'#daedff',nightAmount*blink**3*.67)
+    }
+  }
   pen.globalCompositeOperation='screen';
   glow(1232,252,186,'#ffc794',.19+.05*sin(t*.81)+.14*energy);
   glow(1185,523,196,'#ffb06a',.13+.06*sin(t*.93));
@@ -87,7 +93,7 @@ function coast(t){
   for(const [a,b,c,d] of sparks){
     const px=1942*((a+t*.015*(.4+c))%1),py=735-b*310+21*sin(t*.7+a*50);
     const brightness=(.5+.5*sin(t*1.2+c*66))**2*(1-rainAmount);
-    glow(px,py,4+6*d,'#ff9c51',.45*brightness);
+    glow(px,py,4+6*d+nightAmount*7,'#ff9c51',(.45+.52*nightAmount)*brightness);
     pen.fillStyle='#ffe5a5';pen.globalAlpha=brightness*.87;
     pen.beginPath();pen.arc(px,py,.65+d*1.6,0,2*PI);pen.fill();
   }
@@ -102,6 +108,7 @@ function paint(ms){
   pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h);
   const k=Math.floor(audio.currentTime/(audio.duration||1)*current.peaks.length);
   energy+=((audio.paused?0:(current.peaks[k]||0)/255)-energy)*.12;
+  nightAmount+=(Number($('#night').value)/100-nightAmount)*.05;
   rainAmount+=(Number($('#rain').value)/100-rainAmount)*.05;
   if(!current.customArt){coast(elapsed);breeze(elapsed,dt)}
   pen.setTransform(ratio,0,0,ratio,0,0);

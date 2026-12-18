@@ -104,3 +104,50 @@ test('Audio file downloads, responsive controls and weather levels are labelled'
   for(const file of ['audio','cover'])assert.ok(release.links.some(pair=>pair[1]===file));
   assert.ok(html.includes('name="viewport"'));
 });
+
+const songs=runInNewContext(['release.js','driftwood.js','bluehour.js','collection.js'].map(f=>read(f).toString()).join('\n')+'\ncatalogue');
+test('Song identity, time links and chapter metadata survive track changes',()=>{
+  const player=read('player.js').toString();
+  const link=runInNewContext(player.slice(player.indexOf('function releaseURL'),player.indexOf('if(songs.length>1){'))+';releaseURL',
+    {songs,URL,location:{href:'https://example.com/demo/?song=driftwood&t=27#notes'}});
+  assert.equal(songs.length,3);
+  assert.equal(new Set(songs.map(s=>s.audio)).size,3);
+  assert.equal(new Set(songs.map(s=>s.bands)).size,3);
+  assert.equal(link(songs[0]).href,'https://example.com/demo/');
+  for(const song of songs){
+    assert.equal(song.chapters[0][0],0);
+    assert.equal(song.chapters.length,6);
+    assert(song.chapters.every(([t],i,c)=>t<song.duration&&(!i||t>c[i-1][0])));
+    assert.equal(link(song,40).searchParams.get('song'),song.id||null);
+    assert.equal(link(song,40).searchParams.get('t'),'40');
+    assert.equal(link(song).hash,'');
+  }
+});
+for(const song of songs.slice(1))test(song.title+' master, three bands and waveform correspond to the same recording',()=>{
+  const wav=read(song.audio),n=(wav.length-44)/4,rate=wav.readUInt32LE(24);
+  assert.equal(rate,32000);
+  assert.equal(n/rate,song.duration);
+  assert.equal(wav.readUInt32LE(40),n*4);
+  assert.equal(wav.readUInt16LE(22),2);
+  const pcm=[0,1].map(c=>Float32Array.from({length:n},(_,i)=>wav.readInt16LE(44+4*i+c*2)/32768));
+  const measured=analyse(...pcm,rate);
+  assert.equal(measured.bands,song.bands);
+  assert.deepEqual([...measured.peaks],[...song.peaks]);
+  assert.equal(song.bands.length,75*song.duration);
+  assert.equal(pcm[0][0],0);assert.equal(pcm[1][n-1],0);
+  assert(song.credits.find(c=>c[0]==='Synthesis')[1].includes(String(song.bpm)));
+});
+test('Both preset groups use identical settings for all three mixer channels',()=>{
+  const levels=Array.from(html.matchAll(/data-levels="([^"]+)"/g),m=>m[1]);
+  assert.equal(levels.length,8);
+  assert.equal(new Set(levels).size,4);
+  assert.deepEqual(levels.slice(0,4),levels.slice(4));
+  for(const preset of levels){
+    const values=preset.split(',').map(Number);
+    assert.equal(values.length,3);
+    assert(values.every(v=>v>=0&&v<=100));
+  }
+  assert.match(html,/id="night" aria-label="Night air"/);
+  assert.match(html,/aria-label="Increase volume"/);
+  assert.match(html,/aria-label="Decrease volume"/);
+});

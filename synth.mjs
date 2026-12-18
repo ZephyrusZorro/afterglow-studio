@@ -4,10 +4,14 @@ import {writeFileSync,readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {runInNewContext} from 'node:vm'
-const file = new URL('./afterglow.wav',import.meta.url)
-const SR=32000, bpm=80, B=60/bpm, N=98*SR, tau=2*Math.PI
+import {scores} from './scores.mjs'
+const id=process.argv.slice(2).find(s=>!s.startsWith('--'))||'afterglow'
+if(id!=='afterglow'&&!Object.hasOwn(scores,id))throw Error('Unknown song')
+const score=scores[id]
+const file=new URL('./'+id+'.wav',import.meta.url)
+const SR=32000, bpm=score?.bpm||80, B=60/bpm, N=(score?.duration||98)*SR, tau=2*Math.PI
 const {sin,cos,exp,sqrt,abs,min,max,tanh,log10}=Math
-const seed=0x51ea7e, sample=s=>Math.round(s*SR)
+const seed=score?.seed||0x51ea7e, sample=s=>Math.round(s*SR)
 // Gently lean into the second half of each bar, arriving on time at each downbeat.
 const beat=b=>sample(B*b+.015*sin(b*Math.PI/2)+.008*sin(b*Math.PI))
 let state=seed
@@ -187,6 +191,46 @@ function metal(b,v,p,decay,shaker=false){
     perc[0][i]+=x*l;perc[1][i]+=x*r
   }
 }
+// A soft plucked answer. Each mode has its own decay and slight inharmonicity.
+// Staggered thumb and finger attacks alternate across the stereo field.
+function nylon(b,n,v,p) {
+  const i0=beat(b+.016*noise()),f=hz(n),[l,r]=pan(p)
+  const point=.18+.07*rand()
+  for(let h=1;h<=9;h++){
+    const partial=f*h*sqrt(1+.000065*h*h)
+    const gain=.063*v*sin(Math.PI*point*h)/h**1.25
+    const decay=1.45+.23*h*h
+    for(let j=0;j<min(N-i0,sample(7/decay));j++){
+      const t=j/SR,i=i0+j
+      const x=gain*(1-exp(-210*t))*exp(-decay*t)*sin(tau*partial*(t+.00018*(1-exp(-45*t))))
+      picks[0][i]+=x*l;picks[1][i]+=x*r
+    }
+  }
+}
+
+function flute(b,n,d,v,p){
+  const [l,r]=pan(p),f=hz(n),start=beat(b),duration=d*B
+  let phase=0,airflow=0,reed=0
+  for(let j=0;j<Math.min(N-start,sample(duration+.55));j++){
+    const t=j/SR,i=j+start
+    phase+=tau*f/SR*(wow[i]-.008*exp(-22*t)+.0026*sin(28*t)*smooth(t/.55))
+    airflow+=.21*(noise()-airflow);reed+=.086*(airflow-reed)
+    const breath=(airflow-reed)*(.095+.28*exp(-15*t))
+    const x=(sin(phase)+.145*sin(2*phase)+.048*sin(3*phase)+breath)*
+      .048*v*(1-exp(-15*t))*exp(-.22*t)*(1-smooth((t-duration+.2)/.68))*(1+.028*sin(26*t))
+    voice[0][i]+=x*l;voice[1][i]+=x*r
+  }
+}
+if(score){
+  score.play({piano,nylon,strings,bass,noise,flute})
+  for(const channel of sea){
+    let wind=0,foam=0
+    for(let i=0;i<N;i++){
+      const n=noise();wind+=.008*(n-wind);foam+=.078*(n-foam)
+      channel[i]=(.0035+.003*sin(i/SR*.84))*(foam-wind)
+    }
+  }
+}else{
 // Surf: slow swells of several filtered noise bands. Rail joints pan past
 // in pairs, with a longer resonant tail as the train recedes.
 for(let c=0;c<2;c++){
@@ -373,22 +417,6 @@ phrase(96,2,[
 phrase(112,0,[[2,59,1.34,.68],[3.54,62,.42,.62],[4,64,1.28,.73],
   [5.54,61,.36,.6],[6,57,1.33,.69],[8,62,2.7,.72]])
 
-// A soft plucked answer. Each mode has its own decay and slight inharmonicity.
-// Staggered thumb and finger attacks alternate across the stereo field.
-function nylon(b,n,v,p) {
-  const i0=beat(b+.016*noise()),f=hz(n),[l,r]=pan(p)
-  const point=.18+.07*rand()
-  for(let h=1;h<=9;h++){
-    const partial=f*h*sqrt(1+.000065*h*h)
-    const gain=.063*v*sin(Math.PI*point*h)/h**1.25
-    const decay=1.45+.23*h*h
-    for(let j=0;j<min(N-i0,sample(7/decay));j++){
-      const t=j/SR,i=i0+j
-      const x=gain*(1-exp(-210*t))*exp(-decay*t)*sin(tau*partial*(t+.00018*(1-exp(-45*t))))
-      picks[0][i]+=x*l;picks[1][i]+=x*r
-    }
-  }
-}
 for(const b of [0,16,32,64,96,112]){
   for(const [at,n,v] of [[.06,50,.9],[.59,57,.7],[1.04,59,.86],[1.56,66,.83],
     [2.55,69,.93],[3.43,66,.55],[4.02,52,.92],[4.56,57,.7],[5.08,61,.84],
@@ -433,6 +461,7 @@ for(const [start,duration,level] of [[.3,8,.0031],[81,14,.0045]]){
     sea[0][pos]+=tone*(1.6-u)
     sea[1][pos]+=tone*(.6+u)
   }
+}
 }
 // Short stereo tape repeats with cross feedback. Keep the low end dry.
 const mix=pair()
@@ -502,8 +531,8 @@ room()
 
 
 // Master bus. Gentle DC/rumble cut, broad high shelf, linked RMS levelling.
-const cuts=[0,12,36,48,72,84,98]
-const names=['Intro','Beat','Lift','Hook','Reprise','Outro']
+const cuts=score?[...score.chapters.map(c=>c[0]),score.duration]:[0,12,36,48,72,84,98]
+const names=score?score.chapters.map(c=>c[1]):['Intro','Beat','Lift','Hook','Reprise','Outro']
 function rms(x,start=0,end=N){
   let sum=0
   for(let i=start;i<end;i++)sum+=x[i]*x[i]
@@ -579,7 +608,7 @@ for(let i=0;i<N;i++)for(let c=0;c<2;c++){
 }
 // Check quantized PCM, including intersample overs via 4x windowed sinc.
 function verify(buf){
-  assert(buf.length===44+4*N&&buf.length<13000000&&N/SR===98)
+  assert(buf.length===44+4*N&&buf.length<13000000&&N/SR===(score?.duration||98))
   assert(buf.readUInt32LE(40)===buf.length-44&&buf.readUInt32LE(24)===32000)
   assert(buf.readUInt16LE(20)===1&&buf.readUInt16LE(22)===2&&buf.readUInt16LE(34)===16)
   const [L,R]=audio
@@ -601,7 +630,7 @@ function verify(buf){
     }
   }
   const corr=lr/sqrt(l2*r2),balance=db(sqrt(l2/r2)),lu=loudness(audio)
-  console.log('Afterglow | D major | 80 BPM | 4/4 | seed 0x'+seed.toString(16))
+  console.log(id,bpm,'BPM',seed)
   console.log('PCM stereo 16-bit',SR,'Hz',N/SR,'s',buf.length,'bytes')
   console.log('LUFS estimate',lu.toFixed(2),'peak dBFS',db(peak).toFixed(2),'4x dBTP',db(tp).toFixed(2),
     'correlation',corr.toFixed(3),'L/R dB',balance.toFixed(2))
@@ -617,7 +646,7 @@ verify(wav)
 writeFileSync(file,wav)
 const saved=readFileSync(file)
 assert(saved.equals(wav))
-console.log('Verified afterglow.wav SHA-256',createHash('sha256').update(saved).digest('hex'))
+console.log('Verified '+id+'.wav SHA-256',createHash('sha256').update(saved).digest('hex'))
 
 
 // Keep the displayed waveform synchronized with the published render.
@@ -628,5 +657,11 @@ for(let i=0;i<N;i++){
   right[i]=saved.readInt16LE(46+i*4)/32768
 }
 const {bands,peaks}=analyseTrack(left,right,SR)
+if(score){
+  const data={title:score.title,headline:score.headline,story:score.story,chapters:score.chapters,arrangement:score.arrangement,bpm, duration:N/SR,audio:id+'.wav',id,peaks,bands}
+  writeFileSync(new URL(id+'.js',import.meta.url),'const '+id+' = '+JSON.stringify(data)+';\n')
+}else{
 const metadata=new URL('release.js',import.meta.url)
 writeFileSync(metadata,readFileSync(metadata,'utf8').replace(/bands: '[^']*'/,"bands: '"+bands+"'").replace(/peaks: \[[0-9,]+\]/,'peaks: '+JSON.stringify(peaks)))
+
+}

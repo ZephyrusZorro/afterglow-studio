@@ -21,7 +21,8 @@
     <nav><a href="#notes">Release notes</a><a href="#credits">Credits</a><button id="mixButton" aria-label="Soundscape"><i class="levels" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></i>Soundscape</button><button class="pill" id="share" aria-label="Share"><i data-icon="share"></i>Share</button></nav>
   </header>
   <div class="center">
-    <div class="eyebrow"><b></b>New single<span></span><time id="date"></time></div>
+    <div id="songs" role="group" aria-label="Select song" hidden></div>
+    <div class="eyebrow" id="singleLabel"><b></b>New single<span></span><time id="date"></time></div>
     <h1 id="title"></h1>
     <div class="byline"><div id="artist"></div>
       <svg class="flourish" width="100" height="33" viewBox="0 0 100 33" fill="none" aria-hidden="true">
@@ -40,10 +41,13 @@
         </div>
         <div class="clocks"><span id="now">0:00</span><span id="duration">–:––</span></div>
       </div>
-      <div class="control"><button id="mute" aria-label="Mute" title="Mute (M)"><i data-icon="sound"></i></button>
-        <input type="range" min="0" max="1" step=".01" value="1" aria-label="Volume" id="volume">
-      </div>
       <button id="loop" title="Repeat" aria-label="Repeat" aria-pressed="false"><i data-icon="repeat"></i></button>
+    </div>
+    <div id="listening">
+      <div id="quick" role="group" aria-label="Soundscape presets"><button data-levels="0,0,0">Original</button><button data-levels="76,0,0">Shoreline</button><button data-levels="30,72,0">Soft rain</button><button data-levels="14,0,85">Night air</button></div>
+      <div class="control"><button id="mute" aria-label="Mute" title="Mute (M)"><i data-icon="sound"></i></button>
+        <button id="quieter" aria-label="Decrease volume" title="Decrease volume">&#8722;</button><input type="range" min="0" max="1" step=".01" value="1" aria-label="Volume" id="volume"><button id="louder" aria-label="Increase volume" title="Increase volume">+</button><output id="volRead" for="volume">100%</output>
+      </div>
     </div>
     <p role="alert" id="error"></p>
     <div class="links" id="links"></div>
@@ -56,7 +60,7 @@
 </section>
 <section id="notes">
   <div class="story">
-    <div class="eyebrow">Release notes</div><h2 id="headline"></h2><p id="story"></p>
+    <div class="eyebrow">Release notes <time id="notesDate" hidden></time></div><h2 id="headline"></h2><p id="story"></p>
     <div id="chapters"></div>
   </div>
   <div id="credits">
@@ -68,25 +72,32 @@
 <footer><span id="copyright"></span><a href="#top">Back to player ↑</a></footer>
 </main>
 <dialog id="mix" aria-labelledby="mixTitle">
+  <div class="pane">
   <button aria-label="Close" class="close"><i data-icon="close"></i></button>
   <div class="eyebrow">Listening room</div>
   <h2 id="mixTitle">Soundscape</h2>
   <p>Layer live weather over the song. The downloaded track stays unchanged.</p>
-  <div id="presets"><button data-levels="0,0">Original</button><button data-levels="76,0">Shoreline</button><button data-levels="30,72">Soft rain</button></div>
+  <div id="presets"><button data-levels="0,0,0">Original</button><button data-levels="76,0,0">Shoreline</button><button data-levels="30,72,0">Soft rain</button><button data-levels="14,0,85">Night air</button></div>
   <label>Ocean swell <output id="surfLevel">0%</output><input id="surf" aria-label="Ocean swell" type="range" min="0" max="100" value="0"></label>
   <label>Rain on the platform <output id="rainLevel">0%</output><input id="rain" aria-label="Rain on the platform" type="range" min="0" max="100" value="0"></label>
+  <label>Night air <output id="nightLevel">0%</output><input id="night" aria-label="Night air" type="range" min="0" max="100" value="0"></label>
   <p id="mixHint" role="status"></p>
   <button id="listen" class="primary">Play mix</button>
+  </div>
 </dialog>
 <dialog id="shareBox" aria-labelledby="sharing">
+  <div class="pane">
   <button aria-label="Close" class="close"><i data-icon="close"></i></button>
   <h2 id="sharing">Share release</h2><p id="shareText"></p>
   <label class="inline"><input type="checkbox" id="stamp"> Start at <span id="at"></span></label>
   <input id="url" readonly aria-label="Link to release"><button class="primary" id="copy">Copy link</button>
+  </div>
 </dialog>
 <dialog id="studio" aria-labelledby="editing">
-  <button aria-label="Close" class="close"><i data-icon="close"></i></button>
-  <div class="eyebrow">Lowlight / Production</div>
+  <div class="studioBar"><div class="eyebrow">Lowlight / Production</div>
+    <button aria-label="Close" class="close"><i data-icon="close"></i></button>
+  </div>
+  <div class="pane">
   <h2 id="editing">Studio editor</h2>
   <div class="switches" aria-label="Workspace">
     <button data-panel="details" aria-pressed="true">Release</button>
@@ -136,9 +147,13 @@
     </div>
     <button id="restore" type="button">Restore default release</button>
   </form>
+  </div>
 </dialog>
 <div id="toast" role="status"></div>
 <script src="release.js"></script>
+<script src="driftwood.js"></script>
+<script src="bluehour.js"></script>
+<script src="collection.js"></script>
 <script src="player.js"></script>
 <script src="scene.js"></script>
 <script src="sound.js"></script>

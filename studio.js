@@ -1,6 +1,8 @@
 'use strict';
 const form=$('#form'), field=name=>form.elements.namedItem(name);
-let base=release;
+let base=selectedSong,dirty=false;
+form.addEventListener('input',e=>{if(e.target.name)dirty=true});
+function canSwitch(){return !dirty||confirm('Discard unsaved changes in the editor?')}
 const statusLine=$('#formError');
 function panel(id){
   for(const button of document.querySelectorAll('[data-panel]')){
@@ -9,12 +11,12 @@ function panel(id){
     document.getElementById(button.dataset.panel).hidden=!selected;
   }
   $('#audition').pause();
-  $('#studio').scrollTop=0;
+  $('#studio .pane').scrollTop=0;
   statusLine.textContent='';
 }
 for(const b of document.querySelectorAll('[data-panel]')) b.onclick=()=>panel(b.dataset.panel);
 function populate(data){
-  base=data;
+  base=data;dirty=false;
   form.reset();
   invalidateClip();
   for(const key of ['title','artist','date','story'])field(key).value=data[key];
@@ -42,7 +44,7 @@ function clearExport(){
   link.removeAttribute('href');
   link.hidden=true;
 }
-$('#restore').onclick=()=>{clearExport();populate(release);render(release);$('#studio').close();notify('Original release restored')};
+$('#restore').onclick=()=>{if(!canSwitch())return;clearExport();populate(selectedSong);render(selectedSong);$('#studio').close();notify('Original release restored')};
 
 function rows(name){
   return field(name).value.split('\n').filter(line=>line.trim()).map(line=>{
@@ -83,6 +85,7 @@ async function draft(){
   const data={...base};
   for(const key of ['title','artist','date','story'])data[key]=field(key).value.trim();
   if(!/^\d{4}-\d\d-\d\d$/.test(data.date)||data.date<'1900-01-01'||data.date>'2200-12-31')throw Error('Choose a valid release date.');
+  if(data.title!==base.title||field('music').files.length)delete data.headline;
   data.credits=rows('credits');
   data.links=rows('links');
   if(!data.title||!data.artist||!data.credits.length)throw Error('Enter a title, artist and at least one credit.');
@@ -270,6 +273,7 @@ $('#studio').oncancel=event=>{if(busy)event.preventDefault()};
 $('#recover').onclick=()=>runAction(async()=>{
   const data=await draftStore('get');
   if(!data)throw Error('This browser has no saved draft.');
+  if(!canSwitch())return 'Open edits kept.';
   populate(data);
   return 'Loaded. Preview to view the saved release.';
 },'Reading draft…');
@@ -289,15 +293,19 @@ form.onsubmit=event=>{
     const data=await draft();
     if(action==='save'){
       await draftStore('put',data);
-      shelf(data);
+      dirty=false;shelf(data);
       return 'Draft saved on this device. You can load it after a refresh.';
     }
     clearExport();
     if(action==='export')await standalone(data);
-    render(data);
+    const untouched=!dirty&&songs.includes(base)&&field('title').value===base.title&&
+      !field('music').files.length&&!field('picture').files.length&&
+      JSON.stringify(data)===JSON.stringify(base);
+    if(action==='export')dirty=false;
+    render(untouched?base:data);
     $('#studio').close();window.scrollTo(0,0);
     notify(action==='export'?'HTML export ready':'Local preview · reopen Studio editor to export');
   },action==='export'?'Preparing HTML…':'Checking release…');
 };
-populate(release);
+populate(selectedSong);
 draftStore('get').then(shelf).catch(()=>$('#recover').textContent='Draft storage unavailable');

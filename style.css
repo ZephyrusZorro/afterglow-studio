@@ -317,3 +317,121 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:#ffbc9
   #studio .actions button{padding:12px 2px}
   #studio .actions button[value="export"]{flex:1.35}
 }
+
+/* The border clips the inner pane. No native scroll track crosses the corners. */
+:root{scrollbar-gutter:stable}
+dialog,dialog#studio{padding:0;overflow:hidden;max-height:92svh;--inset:32px}
+dialog .pane{max-height:calc(92svh - 2px);padding:var(--inset);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-padding-block:24px 120px}
+dialog .close{position:absolute;z-index:5;top:12px;right:18px;min-width:36px;height:36px;border-radius:50%;background:#151e35ed;box-shadow:0 0 12px #0b112750}
+dialog .close:hover{background:#344260}
+dialog h2{padding-right:32px}
+#studio .actions{bottom:calc(-1 * var(--inset));box-shadow:0 -8px 15px #0e172b70}
+:root::-webkit-scrollbar,dialog .pane::-webkit-scrollbar,textarea::-webkit-scrollbar{width:8px;height:8px}
+:root::-webkit-scrollbar-track{background:#0a1123}
+dialog .pane::-webkit-scrollbar-track,textarea::-webkit-scrollbar-track{background:transparent;margin-block:24px}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+:root::-webkit-scrollbar-thumb,dialog .pane::-webkit-scrollbar-thumb,textarea::-webkit-scrollbar-thumb{
+  background:#bbafb782;background-clip:padding-box;border:2px solid transparent;border-radius:10px
+}
+:root::-webkit-scrollbar-thumb:hover,dialog .pane::-webkit-scrollbar-thumb:hover{background-color:var(--peach)}
+@supports not selector(::-webkit-scrollbar){
+  :root,dialog .pane,textarea{scrollbar-width:thin;scrollbar-color:#ae96a0 transparent}
+}
+@media(max-width:600px){dialog,dialog#studio{--inset:19px}dialog .close{right:12px;top:9px}}
+
+/* Song selection, one-touch listening presets and master level */
+#songs,#listening,#quick,.control{display:flex;align-items:center}
+#songs{gap:clamp(14px,1.9vw,32px);margin-bottom:8px}
+#songs button{
+  white-space:nowrap;gap:7px;font-size:15px;letter-spacing:.02em;font-weight:600;
+  color:#e8e4ee;position:relative;height:40px;text-shadow:0 1px 6px #10182e
+}
+#songs button span{color:#e9d6d3;font:12px Consolas,monospace}
+#songs button::after{content:'';height:2px;border-radius:9px;position:absolute;bottom:0;inset-inline:0;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s}
+#songs button:is(:hover,[aria-pressed=true]),#songs [aria-pressed=true] span{color:var(--peach)}
+#songs button:is(:hover,[aria-pressed=true])::after{transform:scaleX(1)}
+#title.lettered span{white-space:pre}
+#listening{margin-top:33px;gap:12px 16px;flex-wrap:wrap;width:min(100%,595px)}
+#quick{padding:3px;border-radius:24px;background:#0c1732a8;box-shadow:inset 0 0 0 1px #eef1ff36;backdrop-filter:blur(12px)}
+#quick button{font-size:13px;border-radius:22px;color:#f0eff9;min-height:35px;padding-inline:12px;white-space:nowrap}
+#quick button:hover{background:#fff1}
+#quick button[aria-pressed=true]{background:#ffd0b5;color:#152136;box-shadow:0 2px 10px #171b3a40}
+.control{padding:0 6px;background:#0c1732a8;border-radius:26px;box-shadow:inset 0 0 0 1px #eef1ff36;backdrop-filter:blur(12px)}
+.control button{font-size:19px;font-weight:500;min-width:28px}
+#volRead{font:12px Consolas,monospace;min-width:36px;text-align:center;color:#ffdbbf}
+#volume{position:static;transform:none;writing-mode:horizontal-tb;direction:ltr;cursor:pointer;opacity:1;pointer-events:auto;appearance:none;width:76px;height:34px;background:transparent;padding:0}
+#volume::-webkit-slider-runnable-track{height:4px;border-radius:10px;background:linear-gradient(90deg,var(--peach) var(--filled),#ffffff38 var(--filled))}
+#volume::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#ffe0c3;margin-top:-4.5px;box-shadow:0 0 8px #ffa38155}
+#volume::-moz-range-track{height:4px;background:#ffffff38}
+#volume::-moz-range-progress{height:4px;background:var(--peach)}
+#volume::-moz-range-thumb{border:0;background:#ffe0c3}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}
+#cover{transition:filter 1.6s ease;filter:brightness(calc(1 - .24 * var(--night,0))) saturate(calc(1 + .18 * var(--night,0)))}
+.hero[data-song="driftwood"] #cover{filter:sepia(.14) brightness(calc(1.05 - .29 * var(--night,0))) saturate(1.13)}
+.hero[data-song="bluehour"] #cover{filter:hue-rotate(-12deg) brightness(calc(.93 - .23 * var(--night,0)))}
+.links{margin-top:21px}
+#cue{margin-block:10px 4px}
+.player{margin-top:4px}
+@media(min-width:761px) and (min-aspect-ratio:9/10){
+  .center{padding-block:16px;width:min(52vw,820px)}
+  .player{width:min(100%,568px)}
+  header,.rail{padding-block:22px}
+  #title.lettered{font-size:min(10vw,19vh,167px)}
+}
+@media(max-width:1210px){
+  #quick button{padding-inline:9px;font-size:12px}
+  #volume{width:63px}
+  #listening{gap:9px}
+}
+@media(max-width:1080px){
+  #listening{gap:10px;width:min(100%,560px)}
+  .control{min-width:160px}
+  #quick button{padding-inline:8px}
+  #songs{gap:20px}
+  #songs button{font-size:14px}
+}
+@media(max-width:980px),(max-aspect-ratio:9/10){
+  #listening{width:min(100%,395px)}
+  .control,#quick{width:100%}
+  #quick button{flex:1;font-size:13px}
+  #volume{width:30%;flex:1}
+  .control button{min-width:36px}
+  #volRead{min-width:40px}
+}
+@media(max-width:760px),(max-aspect-ratio:9/10){
+  .center{padding:clamp(148px,23svh,350px) 0 18px}
+  #songs{margin-bottom:0;gap:17px}
+  #songs button{font-size:14px;gap:4px}
+  #listening{margin-top:26px;gap:7px}
+  #quick button{font-size:12px;padding-inline:5px}
+  #cue{margin-top:4px}
+  .links{margin-top:17px}
+  .rail{padding-top:4px}
+  #cover{height:69%}
+  .shade{background:linear-gradient(0deg,#090f20 31%,#090f20bf 43%,#090f2011 72%,#0410239c)}
+}
+@media(max-width:428px){
+  #songs{justify-content:space-between;gap:6px}
+  #songs button{font-size:13px}
+  #songs button span{font-size:10px}
+}
+@media(max-width:370px){
+  #songs button span{display:none}
+  #quick button{font-size:11px;padding-inline:3px}
+  #mixButton{font-size:12px;gap:6px}
+  #quick button{min-height:36px}
+}
+
+html{overflow-x:hidden;overflow-x:clip}
+body{overflow-x:clip}
+#notes .eyebrow time{font-size:11px;margin-left:14px}
+#quick,#songs,.control{min-width:0}
+#songs[hidden],#singleLabel[hidden]{display:none}
+
+html:has(dialog[open]){overflow:hidden}
+.studioBar{display:flex;align-items:center;justify-content:space-between;height:54px;padding:6px 14px 0 var(--inset)}
+#studio .studioBar .eyebrow{margin:0}
+#studio .studioBar .close{position:static}
+#studio .pane{max-height:calc(92svh - 56px);padding-top:0}
+#studio h2{margin-top:0;padding:0}
+#mix .pane,#shareBox .pane{position:relative}
