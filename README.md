@@ -36,4 +36,4 @@ Open http://127.0.0.1:4173/ in a modern browser. Serve the files over HTTP for e
 
 **Trade-off.** Self-contained exports work offline but embedded audio increases file size. A next step would be compressed previews for mobile and multiple named project slots.
 
-Mira Coast and Lowlight are fictional demo names. Built with OpenAI Codex assistance for implementation, music synthesis and testing. The original illustration was generated with OpenAI Image Generation.
+Mira Coast and Lowlight are fictional demo names.
